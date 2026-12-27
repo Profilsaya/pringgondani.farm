@@ -14,7 +14,7 @@ window.PF_CONFIG = {
    * Tempelkan URL Web App Google Apps Script hasil deploy (berakhiran /exec) di bawah ini.
    * Alternatif: Anda juga dapat mengaturnya melalui halaman Admin tanpa mengubah kode.
    */
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbwnr9ejTR_26CDpVd_E2LFa3t14iEETnop4I1IAwtfiXGqLGLk1udmrbGA9u-KiFD-r/exec',
 
   /**
    * Koordinat default peta Leaflet (Jawa Tengah / Indonesia) saat lokasi pengguna belum dipilih.
