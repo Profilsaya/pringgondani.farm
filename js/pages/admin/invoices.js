@@ -80,14 +80,20 @@ PF_ADMIN.modules.invoices = {
       </div>
     `;
 
-    wrap.querySelectorAll('.js-prev').forEach((b) => b.addEventListener('click', () => this.openPreviewModal(b.dataset.id)));
+    wrap.querySelectorAll('.js-prev').forEach((b) => b.addEventListener('click', async () => {
+      PF_UI.setBtnLoading(b, true, 'Membuka...');
+      await this.openPreviewModal(b.dataset.id);
+      PF_UI.setBtnLoading(b, false);
+    }));
     wrap.querySelectorAll('.js-edit').forEach((b) => b.addEventListener('click', () => {
       const inv = this.items.find((x) => x.invoice_id === b.dataset.id);
       this.openEditorModal({ order_id: inv.order_id, existingInvoice: inv }, reload);
     }));
-    wrap.querySelectorAll('.js-assign').forEach((b) => b.addEventListener('click', () => {
+    wrap.querySelectorAll('.js-assign').forEach((b) => b.addEventListener('click', async () => {
       const inv = this.items.find((x) => x.invoice_id === b.dataset.id);
-      this.openAssignQrModal(inv, reload);
+      PF_UI.setBtnLoading(b, true, 'Membuka...');
+      await this.openAssignQrModal(inv, reload);
+      PF_UI.setBtnLoading(b, false);
     }));
     wrap.querySelectorAll('.js-pay').forEach((b) => b.addEventListener('click', () => {
       const inv = this.items.find((x) => x.invoice_id === b.dataset.id);

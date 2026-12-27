@@ -56,6 +56,7 @@ window.PF_ADMIN = {
 };
 
 function showAuthView() {
+  PF_API.clearCache();
   document.getElementById('adminShell').classList.add('hidden');
   document.getElementById('adminAuthView').classList.remove('hidden');
   const apiUrl = window.PF_GET_API_URL();
@@ -82,6 +83,7 @@ function showAdminShell(user) {
   document.getElementById('adminShell').classList.remove('hidden');
   document.getElementById('adminUserLabel').textContent = `${user.full_name || user.username} (Admin)`;
   PF_ADMIN.navigate(PF_ADMIN.currentRoute || 'dashboard');
+  PF_API.prefetch();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

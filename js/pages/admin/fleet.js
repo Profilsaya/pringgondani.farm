@@ -79,7 +79,7 @@ PF_ADMIN.modules.fleet = {
       </div>
     `;
     body.querySelector('#btnFleetPoll').addEventListener('click', reload);
-    body.querySelectorAll('.js-sdetail').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this.openShipmentDetail(b.dataset.id, reload); }));
+    body.querySelectorAll('.js-sdetail').forEach((b) => b.addEventListener('click', async (e) => { e.stopPropagation(); PF_UI.setBtnLoading(b, true, 'Membuka...'); await this.openShipmentDetail(b.dataset.id, reload); PF_UI.setBtnLoading(b, false); }));
     body.querySelectorAll('.js-sover').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       const s = this.shipments.find((x) => x.shipment_id === b.dataset.id);

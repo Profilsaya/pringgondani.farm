@@ -99,9 +99,11 @@ PF_ADMIN.modules.orders = {
       const o = this.items.find((x) => x.order_id === btn.dataset.id);
       this.openDetailModal(o, reload);
     }));
-    wrap.querySelectorAll('.js-inv').forEach((btn) => btn.addEventListener('click', () => {
+    wrap.querySelectorAll('.js-inv').forEach((btn) => btn.addEventListener('click', async () => {
       const o = this.items.find((x) => x.order_id === btn.dataset.id);
-      PF_ADMIN.modules.invoices.openEditorForOrder(o, () => reload());
+      PF_UI.setBtnLoading(btn, true, 'Membuka...');
+      await PF_ADMIN.modules.invoices.openEditorForOrder(o, () => reload());
+      PF_UI.setBtnLoading(btn, false);
     }));
   },
 
@@ -143,9 +145,10 @@ PF_ADMIN.modules.orders = {
       `
     });
     m.footer.querySelector('[data-act="close"]').onclick = () => m.close();
-    m.footer.querySelector('[data-act="invoice"]').onclick = () => {
+    m.footer.querySelector('[data-act="invoice"]').onclick = async (e) => {
+      PF_UI.setBtnLoading(e.currentTarget, true, 'Membuka...');
+      await PF_ADMIN.modules.invoices.openEditorForOrder(o, reload);
       m.close();
-      PF_ADMIN.modules.invoices.openEditorForOrder(o, reload);
     };
     const rej = m.footer.querySelector('[data-act="reject"]');
     if (rej) {
