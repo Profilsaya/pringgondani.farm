@@ -1,0 +1,40 @@
+{
+  "name": "PRINGGONDANI FARM",
+  "short_name": "Pringgondani",
+  "description": "Marketplace pupuk kohe kambing organik, manajemen inventaris, nota digital, dan pelacakan armada PRINGGONDANI FARM.",
+  "lang": "id-ID",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0c2f1a",
+  "theme_color": "#14532d",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lacak Pesanan",
+      "url": "./track.html"
+    },
+    {
+      "name": "Portal Driver QR",
+      "url": "./driver.html"
+    },
+    {
+      "name": "Dashboard Admin",
+      "url": "./admin.html"
+    }
+  ]
+}
