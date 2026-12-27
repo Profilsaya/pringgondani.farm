@@ -83,6 +83,9 @@ window.PF_API = (function () {
     if (pending > 0 && !showTimer && !pill) {
       showTimer = setTimeout(() => {
         showTimer = null;
+        // Halaman/tombol sudah punya loading sendiri: jangan tambah lagi
+        const own = Array.from(document.querySelectorAll('.loading-bar, .spinner'));
+        if (own.some((el) => el.getClientRects().length)) return;
         pill = document.createElement('div');
         pill.className = 'no-print';
         pill.setAttribute('role', 'status');
