@@ -347,27 +347,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnUnload) btnUnload.onclick = () => openUnloadModal();
 
     const btnComplete = document.getElementById('btnComplete');
-    if (btnComplete) btnComplete.onclick = () => openPhotoStepModal({
-      title: 'Selesai Pengiriman',
-      hint: 'Foto bukti akhir penyerahan barang. Setelah selesai, token QR akan langsung dinonaktifkan.',
-      actionLabel: 'Selesaikan Pengiriman',
-      requirePhoto: false,
-      onSubmit: async (photo) => {
-        const ok = await PF_UI.confirmModal({
-          title: 'Konfirmasi Selesai',
-          message: 'Akhiri tugas pengiriman ini? Akses perangkat ini akan langsung dicabut setelah tersimpan.',
-          confirmText: 'Ya, Selesai'
-        });
-        if (!ok) return;
+    if (btnComplete) btnComplete.onclick = async () => {
+      const ok = await PF_UI.confirmModal({
+        title: 'Konfirmasi Selesai',
+        message: 'Akhiri tugas pengiriman ini? Akses perangkat ini akan langsung dicabut setelah tersimpan.',
+        confirmText: 'Ya, Selesai'
+      });
+      if (!ok) return;
+      PF_UI.setBtnLoading(btnComplete, true, 'Menyelesaikan...');
+      try {
         const pos = await readPosition().catch(() => ({}));
-        await PF_API.driverCall('driver.completeDelivery', {
-          lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy,
-          photoBase64: photo ? photo.dataUrl : '', photoMimeType: photo ? photo.mimeType : ''
-        });
+        await PF_API.driverCall('driver.completeDelivery', { lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy });
         PF_UI.toast('Pengiriman selesai!', 'success');
         showDoneView();
+      } catch (err) {
+        PF_UI.toast(err.message, 'error');
+        PF_UI.setBtnLoading(btnComplete, false);
       }
-    });
+    };
 
     startGpsLoop();
   }
