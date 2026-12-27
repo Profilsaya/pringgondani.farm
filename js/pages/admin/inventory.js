@@ -41,7 +41,7 @@ PF_ADMIN.modules.inventory = {
         const sel = container.querySelector('#stkProdFilter');
         const cur = sel.value;
         sel.innerHTML = '<option value="">Semua Jenis Pupuk</option>' +
-          res.products.map((p) => `<option value="${PF_FMT.esc(p.product_id)}">${PF_FMT.esc(p.name)}</option>`).join('');
+          res.products.map((p) => `<option value="${PF_FMT.esc(p.product_id)}">${PF_FMT.esc(this.productLabel(p, res.products))}</option>`).join('');
         sel.value = cur;
         this.drawSummary(container);
         this.drawTab(container);
@@ -63,6 +63,12 @@ PF_ADMIN.modules.inventory = {
     container.querySelector('#stkSearch').addEventListener('input', PF_UI.debounce(load, 320));
     container.querySelector('#btnAddStock').addEventListener('click', () => this.openBatchModal(null, load));
     load();
+  },
+
+  // Label pilihan = kategori; nama ikut ditulis bila satu kategori berisi beberapa produk
+  productLabel(p, all) {
+    if (!p.category) return p.name;
+    return all.filter((x) => x.category === p.category).length > 1 ? `${p.category} (${p.name})` : p.category;
   },
 
   drawSummary(container) {
@@ -163,7 +169,7 @@ PF_ADMIN.modules.inventory = {
           <div class="field">
             <label>Jenis Pupuk / Produk *</label>
             <select id="bProd" class="select">
-              ${products.map((p) => `<option value="${PF_FMT.esc(p.product_id)}" data-unit="${PF_FMT.esc(p.unit)}" ${isEdit && batch.product_id === p.product_id ? 'selected' : ''}>${PF_FMT.esc(p.name)}</option>`).join('')}
+              ${products.map((p) => `<option value="${PF_FMT.esc(p.product_id)}" data-unit="${PF_FMT.esc(p.unit)}" ${isEdit && batch.product_id === p.product_id ? 'selected' : ''}>${PF_FMT.esc(this.productLabel(p, products))}</option>`).join('')}
             </select>
           </div>
           <div class="field">

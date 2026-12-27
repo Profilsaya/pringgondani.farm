@@ -162,6 +162,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('sidebarBackdrop').classList.remove('open');
   });
   document.getElementById('btnAdminRefresh').addEventListener('click', () => {
+    PF_API.clearCache();
     PF_ADMIN.navigate(PF_ADMIN.currentRoute);
   });
 
