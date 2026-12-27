@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let scanner = null;
   let gpsTimer = null;
+  let lastGpsAttempt = 0;
   let wakeLock = null;
   let currentTask = null;
   let lastGpsStatus = 'Menunggu izin GPS';
@@ -137,6 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function sendGpsNow(source) {
+    lastGpsAttempt = Date.now();
     try {
       const pos = await readPosition();
       const payload = Object.assign({}, pos, {
@@ -190,7 +192,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentTask.status === 'DALAM_PERJALANAN' || currentTask.status === 'SAMPAI_TUJUAN') {
       sendGpsNow('AUTO_10M');
     }
-    gpsTimer = setInterval(() => sendGpsNow('AUTO_10M'), intervalMin * 60 * 1000);
+    // Cek tiap 30 detik, supaya jadwal yang tertunda (tab sempat dibekukan) segera dikirim
+    if (!lastGpsAttempt) lastGpsAttempt = Date.now();
+    gpsTimer = setInterval(() => {
+      if (Date.now() - lastGpsAttempt >= intervalMin * 60 * 1000) sendGpsNow('AUTO_10M');
+    }, 30000);
   }
 
   function stopGpsLoop() {
