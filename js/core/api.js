@@ -74,73 +74,76 @@ window.PF_API = (function () {
     }
   }
 
-  /* Indikator loading global, muncul bila proses lebih dari 0,25 detik */
-  let pending = 0;
-  let pill = null;
-  let showTimer = null;
-  function busy(delta) {
-    pending += delta;
-    if (pending > 0 && !showTimer && !pill) {
-      showTimer = setTimeout(() => {
-        showTimer = null;
-        // Halaman/tombol sudah punya loading sendiri: jangan tambah lagi
-        const own = Array.from(document.querySelectorAll('.loading-bar, .spinner'));
-        if (own.some((el) => el.getClientRects().length)) return;
-        pill = document.createElement('div');
-        pill.className = 'no-print';
-        pill.setAttribute('role', 'status');
-        pill.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:#14532d;color:#fff;font-size:0.85rem;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none';
-        pill.innerHTML = '<span class="spinner" style="width:16px;height:16px;animation:pf-spin .8s linear infinite"></span> Memuat...';
-        document.body.appendChild(pill);
-      }, 250);
-    } else if (pending <= 0) {
-      clearTimeout(showTimer);
-      showTimer = null;
-      if (pill) { pill.remove(); pill = null; }
-    }
-  }
-  async function tracked(action, payload, opts) {
-    busy(1);
-    try { return await request(action, payload, opts); }
-    finally { busy(-1); }
-  }
-
-  /* Cache data admin: tampil langsung dari simpanan, lalu diperbarui diam-diam */
-  const CACHEABLE = /^admin\.(orders\.list|products\.list|invoices\.(list|detail)|stock\.overview|reports\.dashboard|audit\.list|settings\.list|vehicles\.list)$/;
-  const LIVE = /(\.list|\.detail|\.overview|\.dashboard|adminMe)$/;
-  const MAX_AGE = 60000;
+  /* Data admin disimpan selama sesi: tampil langsung, lalu diperbarui diam-diam */
+  const CACHEABLE = /^admin\.(orders\.list|products\.list|invoices\.(list|detail)|stock\.overview|reports\.dashboard|audit\.list|settings\.list|vehicles\.list|shipments\.list)$/;
+  const READ_ONLY = /(\.list|\.detail|\.overview|\.dashboard|adminMe)$/;
+  const DETAIL_MAX_AGE = 60000;
   const cache = new Map();
+  const inflight = new Map();
   let generation = 0;
-  const clearCache = () => { generation += 1; cache.clear(); };
+  let prefetchTimer = null;
+  const clearCache = () => { generation += 1; cache.clear(); inflight.clear(); };
+
+  function fetchAndStore(key, action, payload, opts) {
+    if (inflight.has(key)) return inflight.get(key);
+    const gen = generation;
+    const job = request(action, payload, opts).then((data) => {
+      if (gen === generation) cache.set(key, { at: Date.now(), json: JSON.stringify(data) });
+      return data;
+    }).finally(() => { if (inflight.get(key) === job) inflight.delete(key); });
+    inflight.set(key, job);
+    return job;
+  }
 
   async function adminRequest(action, payload, opts) {
     if (!CACHEABLE.test(action)) {
-      if (LIVE.test(action)) return tracked(action, payload, opts);
-      // Aksi yang mengubah data: buang simpanan sebelum dan sesudahnya
+      if (READ_ONLY.test(action)) return request(action, payload, opts);
+      // Aksi yang mengubah data: buang simpanan, lalu muat ulang di belakang layar
       clearCache();
-      try { return await tracked(action, payload, opts); }
-      finally { clearCache(); }
+      try { return await request(action, payload, opts); }
+      finally {
+        clearCache();
+        if (action !== 'auth.adminLogout') schedulePrefetch();
+      }
     }
     const key = action + JSON.stringify(payload || {});
-    const gen = generation;
-    const store = (data) => {
-      if (gen === generation) cache.set(key, { at: Date.now(), json: JSON.stringify(data) });
-      return data;
-    };
     const hit = cache.get(key);
-    if (hit && Date.now() - hit.at < MAX_AGE) {
-      request(action, payload, opts).then(store).catch(() => {});
+    if (hit && (!/\.detail$/.test(action) || Date.now() - hit.at < DETAIL_MAX_AGE)) {
+      if (Date.now() - hit.at > 10000) fetchAndStore(key, action, payload, opts).catch(() => {});
       return JSON.parse(hit.json);
     }
-    return store(await tracked(action, payload, opts));
+    return fetchAndStore(key, action, payload, opts);
+  }
+
+  // Parameter harus sama dengan tampilan awal tiap menu
+  const PREFETCH = [
+    ['admin.orders.list', { q: '', status: '', dateFrom: '', dateTo: '' }],
+    ['admin.invoices.list', { q: '', paymentStatus: '' }],
+    ['admin.products.list'],
+    ['admin.stock.overview', { productId: '', dateFrom: '', dateTo: '', q: '' }],
+    ['admin.shipments.list'],
+    ['admin.vehicles.list'],
+    ['admin.reports.dashboard', { dateFrom: '', dateTo: '' }]
+  ];
+  async function prefetch() {
+    const gen = generation;
+    for (const [action, payload] of PREFETCH) {
+      if (gen !== generation || !window.PF_AUTH.getAdminToken()) return;
+      try { await adminRequest(action, payload, { role: 'admin' }); } catch (e) {}
+    }
+  }
+  function schedulePrefetch() {
+    clearTimeout(prefetchTimer);
+    prefetchTimer = setTimeout(prefetch, 1500);
   }
 
   return {
     clearCache,
-    publicCall: (action, payload, opts) => tracked(action, payload, Object.assign({ role: 'public' }, opts)),
+    prefetch,
+    publicCall: (action, payload, opts) => request(action, payload, Object.assign({ role: 'public' }, opts)),
     adminCall: (action, payload, opts) => adminRequest(action, payload, Object.assign({ role: 'admin' }, opts)),
-    customerCall: (action, payload, opts) => tracked(action, payload, Object.assign({ role: 'customer' }, opts)),
-    driverCall: (action, payload, opts) => (action === 'driver.logLocation' ? request : tracked)(action, payload, Object.assign({ role: 'driver' }, opts)),
+    customerCall: (action, payload, opts) => request(action, payload, Object.assign({ role: 'customer' }, opts)),
+    driverCall: (action, payload, opts) => request(action, payload, Object.assign({ role: 'driver' }, opts)),
     request
   };
 })();
