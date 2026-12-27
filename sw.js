@@ -2,7 +2,7 @@
  * PRINGGONDANI FARM — Service Worker (PWA)
  * HANYA menyimpan app shell statis — tidak menyimpan respons transaksi API ke cache.
  */
-const CACHE_NAME = 'pf-shell-v4';
+const CACHE_NAME = 'pf-shell-v5';
 const APP_SHELL = [
   './',
   './index.html',
