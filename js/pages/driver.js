@@ -106,16 +106,19 @@ document.addEventListener('DOMContentLoaded', () => {
         reject(new Error('GPS tidak didukung browser ini.'));
         return;
       }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => resolve({
-          lat: Number(pos.coords.latitude.toFixed(6)),
-          lng: Number(pos.coords.longitude.toFixed(6)),
-          accuracy: Math.round(pos.coords.accuracy || 0),
-          recordedAt: new Date().toISOString()
-        }),
-        (err) => reject(err),
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
-      );
+      const ok = (pos) => resolve({
+        lat: Number(pos.coords.latitude.toFixed(6)),
+        lng: Number(pos.coords.longitude.toFixed(6)),
+        accuracy: Math.round(pos.coords.accuracy || 0),
+        recordedAt: new Date().toISOString()
+      });
+      // Bila GPS akurat gagal, coba lagi dengan lokasi dari jaringan
+      navigator.geolocation.getCurrentPosition(ok, (err) => {
+        if (err.code === 1) { reject(new Error('Izin lokasi ditolak. Aktifkan di pengaturan browser.')); return; }
+        navigator.geolocation.getCurrentPosition(ok,
+          () => reject(new Error('Lokasi tidak didapat. Nyalakan GPS lalu coba di area terbuka.')),
+          { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 });
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
     });
   }
 
@@ -288,9 +291,12 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
 
     document.getElementById('btnManualGps').onclick = async (e) => {
-      PF_UI.setBtnLoading(e.currentTarget, true, 'Mengambil GPS...');
-      await sendGpsNow('MANUAL_DRIVER');
-      PF_UI.setBtnLoading(e.currentTarget, false);
+      const btn = e.currentTarget;
+      PF_UI.setBtnLoading(btn, true, 'Mengambil GPS...');
+      const pos = await sendGpsNow('MANUAL_DRIVER');
+      PF_UI.setBtnLoading(btn, false);
+      if (pos) PF_UI.toast(navigator.onLine ? 'Lokasi terkirim.' : 'Offline, lokasi disimpan dulu.', 'success');
+      else PF_UI.toast(lastGpsStatus, 'error', 7000);
     };
 
     const btnStart = document.getElementById('btnStartDel');

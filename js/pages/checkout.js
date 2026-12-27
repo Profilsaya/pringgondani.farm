@@ -105,20 +105,74 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btnUseGps').addEventListener('click', () => {
     if (!navigator.geolocation) {
-      PF_UI.toast('Browser ini tidak mendukung Geolocation. Klik titik di peta atau isi alamat manual.', 'warn');
+      PF_UI.toast('Browser ini tidak mendukung GPS. Cari nama tempat atau isi koordinat.', 'warn');
       return;
     }
     PF_UI.toast('Mengambil lokasi perangkat...', 'success', 2000);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPoint(pos.coords.latitude, pos.coords.longitude, 16);
-        PF_UI.toast('Titik koordinat berhasil diambil. Geser marker jika perlu.', 'success');
-      },
-      (err) => {
-        PF_UI.toast('Tidak dapat membaca lokasi GPS (' + err.message + '). Silakan tandai titik di peta atau isi alamat manual.', 'warn');
-      },
-      { enableHighAccuracy: true, timeout: 12000 }
-    );
+    const ok = (pos) => {
+      setPoint(pos.coords.latitude, pos.coords.longitude, 16);
+      PF_UI.toast(`Lokasi diambil (akurasi ±${Math.round(pos.coords.accuracy)} m). Geser pin jika perlu.`, 'success');
+    };
+    const fail = (err) => {
+      const why = err.code === 1 ? 'Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di browser'
+        : err.code === 2 ? 'Lokasi tidak tersedia. Nyalakan GPS/layanan lokasi perangkat'
+        : 'Waktu pengambilan lokasi habis';
+      PF_UI.toast(why + '. Anda juga bisa mencari nama tempat atau mengisi koordinat.', 'warn', 7000);
+    };
+    navigator.geolocation.getCurrentPosition(ok, (err) => {
+      if (err.code === 1) { fail(err); return; }
+      navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 });
+    }, { enableHighAccuracy: true, timeout: 15000 });
+  });
+
+  // Cari lokasi berdasarkan nama (Nominatim / OpenStreetMap)
+  const queryEl = document.getElementById('placeQuery');
+  const resultsEl = document.getElementById('placeResults');
+  const searchPlace = async () => {
+    const q = queryEl.value.trim();
+    if (!q) return;
+    const btn = document.getElementById('btnSearchPlace');
+    btn.disabled = true;
+    resultsEl.textContent = 'Mencari...';
+    try {
+      const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=id&accept-language=id&q=' + encodeURIComponent(q));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const list = await res.json();
+      resultsEl.textContent = list.length ? '' : 'Tempat tidak ditemukan. Coba nama desa atau kecamatan.';
+      list.forEach((item) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-soft btn-sm';
+        b.style.cssText = 'text-align:left;white-space:normal';
+        b.textContent = item.display_name;
+        b.onclick = () => { setPoint(item.lat, item.lon, 16); resultsEl.textContent = ''; };
+        resultsEl.appendChild(b);
+      });
+    } catch (e) {
+      resultsEl.textContent = 'Pencarian gagal. Periksa internet lalu coba lagi.';
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  // Isi koordinat manual, format "lat, lng" (bisa disalin dari Google Maps)
+  const coordEl = document.getElementById('coordInput');
+  const applyCoord = () => {
+    const m = coordEl.value.trim().match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+    if (!m || Math.abs(Number(m[1])) > 90 || Math.abs(Number(m[2])) > 180) {
+      PF_UI.toast('Format koordinat salah. Contoh: -7.5666, 110.8166', 'warn');
+      return;
+    }
+    setPoint(m[1], m[2], 16);
+  };
+
+  document.getElementById('btnSearchPlace').addEventListener('click', searchPlace);
+  document.getElementById('btnSetCoord').addEventListener('click', applyCoord);
+  // Enter pada kolom lokasi tidak boleh ikut mengirim pesanan
+  [[queryEl, searchPlace], [coordEl, applyCoord]].forEach(([el, fn]) => {
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); fn(); }
+    });
   });
 
   // Submit Pesanan
