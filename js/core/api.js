@@ -82,13 +82,16 @@ window.PF_API = (function () {
   const inflight = new Map();
   let generation = 0;
   let prefetchTimer = null;
-  const clearCache = () => { generation += 1; cache.clear(); inflight.clear(); };
+  const STORE = 'pf_admin_cache';
+  try { JSON.parse(localStorage.getItem(STORE) || '[]').forEach(([k, v]) => cache.set(k, v)); } catch (e) {}
+  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify([...cache])); } catch (e) {} };
+  const clearCache = () => { generation += 1; cache.clear(); inflight.clear(); try { localStorage.removeItem(STORE); } catch (e) {} };
 
   function fetchAndStore(key, action, payload, opts) {
     if (inflight.has(key)) return inflight.get(key);
     const gen = generation;
     const job = request(action, payload, opts).then((data) => {
-      if (gen === generation) cache.set(key, { at: Date.now(), json: JSON.stringify(data) });
+      if (gen === generation) { cache.set(key, { at: Date.now(), json: JSON.stringify(data) }); persist(); }
       return data;
     }).finally(() => { if (inflight.get(key) === job) inflight.delete(key); });
     inflight.set(key, job);
