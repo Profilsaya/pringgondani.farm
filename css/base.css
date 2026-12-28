@@ -331,3 +331,16 @@ p { margin: 0; }
 }
 .qty-stepper input::-webkit-outer-spin-button,
 .qty-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Peta tidak boleh menimpa sidebar/modal */
+.leaflet-container{isolation:isolate;z-index:0}
+@media screen and (max-width:700px){
+  .modal-body{overflow-x:hidden}
+  .modal-footer{flex-wrap:wrap}
+  .invoice-paper{width:100%!important;min-width:0!important;padding:8px!important;font-size:12px;overflow-wrap:anywhere}
+  .invoice-paper *{min-width:0!important;max-width:100%}
+  .inv-head,.inv-meta-grid,.inv-bottom-grid{display:flex!important;flex-direction:column;align-items:stretch;gap:10px}
+  .inv-title-block{text-align:left!important}
+  .inv-table{width:100%;font-size:10.5px}
+  .invoice-paper .inv-table th,.invoice-paper .inv-table td{padding:5px 3px!important;overflow-wrap:normal}
+}
