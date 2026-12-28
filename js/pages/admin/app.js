@@ -193,3 +193,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     showAuthView();
   }
 });
+
+PF_ADMIN.addDeleteButton = (m, type, id, onDone) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn btn-outline';
+  btn.style.cssText = 'color:#b91c1c;margin-right:auto';
+  btn.textContent = 'Hapus';
+  btn.onclick = async () => {
+    if (!window.confirm('Hapus data ini beserta fotonya? Baris di Sheet tidak bisa dikembalikan.')) return;
+    PF_UI.setBtnLoading(btn, true, 'Menghapus...');
+    try {
+      await PF_API.adminCall('admin.data.delete', { type, id });
+      PF_UI.toast('Data dihapus.', 'success');
+      m.close();
+      if (onDone) onDone();
+    } catch (err) {
+      PF_UI.toast(err.message, 'error', 7000);
+      PF_UI.setBtnLoading(btn, false);
+    }
+  };
+  m.footer.prepend(btn);
+};

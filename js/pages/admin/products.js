@@ -17,7 +17,7 @@ PF_ADMIN.modules.products = {
     const load = async () => {
       try {
         const res = await PF_API.adminCall('admin.products.list');
-        this.items = res.items || [];
+        this.items = (res.items || []).filter((x) => x.is_active || Number(x.price) > 0);
         this.drawTable(container);
       } catch (err) {
         if (PF_ADMIN.handleAuthError(err)) return;
@@ -120,6 +120,28 @@ PF_ADMIN.modules.products = {
       `
     });
 
+    if (product) PF_ADMIN.addDeleteButton(m, 'product', product.product_id, onSaved);
+    else {
+      // Produk baru dipilih dari jenis yang sudah dicatat di Inventaris & Stok
+      m.body.querySelector('#prdForm').insertAdjacentHTML('afterbegin',
+        '<div class="field"><label>Ambil dari Stok Inventaris *</label><select id="pSource" class="select"><option value="">Memuat...</option></select></div>');
+      const sel = m.body.querySelector('#pSource');
+      PF_API.adminCall('admin.products.list').then((res) => {
+        const list = (res.items || []).filter((x) => !x.is_active && !Number(x.price));
+        sel.innerHTML = `<option value="">${list.length ? '-- Pilih jenis --' : 'Belum ada, tambahkan di Inventaris & Stok'}</option>` +
+          list.map((x) => `<option value="${PF_FMT.esc(x.product_id)}">${PF_FMT.esc(x.category)} (stok ${x.stock_available} ${PF_FMT.esc(x.unit)})</option>`).join('');
+        sel.onchange = () => {
+          const x = list.find((i) => i.product_id === sel.value);
+          if (!x) return;
+          m.body.querySelector('#pName').value = x.name;
+          m.body.querySelector('#pCat').value = x.category;
+          m.body.querySelector('#pUnit').value = x.unit;
+          m.body.querySelector('#pSku').value = x.sku;
+          m.body.querySelector('#pActive').checked = true;
+        };
+      }).catch((e) => PF_UI.toast(e.message, 'error'));
+    }
+
     const uploader = PF_IMG.mountUploader(m.body.querySelector('#pPhotoMount'), {
       initialUrl: p.image_url || '',
       compressOptions: { maxDim: 1080, quality: 0.84 }
@@ -128,11 +150,13 @@ PF_ADMIN.modules.products = {
     m.footer.querySelector('[data-act="cancel"]').onclick = () => m.close();
     m.footer.querySelector('[data-act="save"]').onclick = async () => {
       const btn = m.footer.querySelector('[data-act="save"]');
+      const source = m.body.querySelector('#pSource');
+      if (source && !source.value) { PF_UI.toast('Pilih jenis dari stok inventaris dulu.', 'warn'); return; }
       const photo = uploader.getValue();
       PF_UI.setBtnLoading(btn, true, 'Menyimpan...');
       try {
         await PF_API.adminCall('admin.products.save', {
-          product_id: p.product_id || '',
+          product_id: source ? source.value : (p.product_id || ''),
           name: m.body.querySelector('#pName').value.trim(),
           category: m.body.querySelector('#pCat').value.trim(),
           sku: m.body.querySelector('#pSku').value.trim(),

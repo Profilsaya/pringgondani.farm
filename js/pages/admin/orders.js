@@ -24,6 +24,7 @@ PF_ADMIN.modules.orders = {
         <input type="date" id="ordFrom" class="input" title="Dari tanggal">
         <input type="date" id="ordTo" class="input" title="Sampai tanggal">
         <button type="button" id="ordFilterBtn" class="btn btn-primary btn-sm">Filter</button>
+        <button type="button" class="btn btn-outline btn-sm js-manual">+ Pesanan Manual</button>
       </div>
       <div class="card">
         <div id="ordTableWrap"><div class="loading-bar"><span class="spinner spinner-dark"></span> Memuat pesanan...</div></div>
@@ -31,6 +32,7 @@ PF_ADMIN.modules.orders = {
       </div>
     `;
 
+    container.querySelector('.js-manual').onclick = () => this.openManualModal(() => load());
     const load = async () => {
       const wrap = container.querySelector('#ordTableWrap');
       wrap.innerHTML = '<div class="loading-bar"><span class="spinner spinner-dark"></span> Memuat...</div>';
@@ -105,6 +107,37 @@ PF_ADMIN.modules.orders = {
       await PF_ADMIN.modules.invoices.openEditorForOrder(o, () => reload());
       PF_UI.setBtnLoading(btn, false);
     }));
+  },
+
+  async openManualModal(onSaved) {
+    let products = [];
+    try { products = ((await PF_API.adminCall('admin.products.list')).items || []).filter((p) => p.is_active); }
+    catch (e) { PF_UI.toast(e.message, 'error'); return; }
+    const field = (label, html) => `<div class="field"><label>${label}</label>${html}</div>`;
+    const m = PF_UI.openModal({
+      title: 'Buat Pesanan Manual',
+      bodyHtml: field('Nama Pemesan *', '<input id="mName" class="input">') +
+        field('No. WhatsApp *', '<input id="mWa" class="input" inputmode="tel">') +
+        field('Alamat Kirim *', '<textarea id="mAddr" class="textarea"></textarea>') +
+        field('Pembayaran', '<select id="mPay" class="select"><option>TRANSFER</option><option>TUNAI</option></select>') +
+        field('Jumlah per produk (kosongkan jika tidak dipesan)', products.map((p) => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="flex:1">${PF_FMT.esc(p.name)} (${PF_FMT.idr(p.price)})</span><input type="number" min="0" class="input m-qty" data-id="${PF_FMT.esc(p.product_id)}" style="width:90px"></div>`).join('')),
+      footerHtml: '<button type="button" class="btn btn-primary" data-act="save">Simpan Pesanan</button>'
+    });
+    const btn = m.footer.querySelector('[data-act="save"]');
+    btn.onclick = async () => {
+      const val = (id) => m.body.querySelector(id).value.trim();
+      const items = Array.from(m.body.querySelectorAll('.m-qty')).map((i) => ({ product_id: i.dataset.id, qty: Number(i.value) })).filter((i) => i.qty > 0);
+      PF_UI.setBtnLoading(btn, true, 'Menyimpan...');
+      try {
+        const res = await PF_API.adminCall('orders.create', { customerName: val('#mName'), whatsapp: val('#mWa'), deliveryAddress: val('#mAddr'), paymentMethod: val('#mPay'), items });
+        PF_UI.toast(`Pesanan ${res.order_no} dibuat.`, 'success');
+        m.close();
+        onSaved();
+      } catch (err) {
+        PF_UI.toast(err.message, 'error');
+        PF_UI.setBtnLoading(btn, false);
+      }
+    };
   },
 
   openDetailModal(o, reload) {

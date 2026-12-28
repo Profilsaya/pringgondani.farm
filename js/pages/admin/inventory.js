@@ -15,6 +15,7 @@ PF_ADMIN.modules.inventory = {
         <button type="button" id="stkFilterBtn" class="btn btn-outline btn-sm">Filter</button>
         <div class="toolbar-spacer"></div>
         <button type="button" id="btnAddStock" class="btn btn-primary">+ Input Barang Masuk</button>
+        <button type="button" id="btnAddType" class="btn btn-outline btn-sm">+ Kategori Baru</button>
       </div>
       <div id="stkSummary"></div>
       <div class="card">
@@ -61,6 +62,21 @@ PF_ADMIN.modules.inventory = {
     });
     container.querySelector('#stkFilterBtn').addEventListener('click', load);
     container.querySelector('#stkSearch').addEventListener('input', PF_UI.debounce(load, 320));
+    container.querySelector('#btnAddType').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const category = (window.prompt('Nama kategori/jenis baru:') || '').trim();
+      if (!category) return;
+      const unit = (window.prompt('Satuan:', 'Karung') || '').trim() || 'Karung';
+      PF_UI.setBtnLoading(btn, true, 'Menyimpan...');
+      try {
+        await PF_API.adminCall('admin.products.save', { name: category, category, unit, price: 0, is_active: false });
+        PF_UI.toast('Kategori ditambahkan. Lanjutkan dengan Input Barang Masuk.', 'success');
+        this.render(container);
+      } catch (err) {
+        PF_UI.toast(err.message, 'error');
+        PF_UI.setBtnLoading(btn, false);
+      }
+    });
     container.querySelector('#btnAddStock').addEventListener('click', () => this.openBatchModal(null, load));
     load();
   },
@@ -220,6 +236,7 @@ PF_ADMIN.modules.inventory = {
       initialUrl: isEdit ? (batch.photo_url || '') : ''
     });
 
+    if (batch) PF_ADMIN.addDeleteButton(m, 'batch', batch.batch_id, onSaved);
     m.footer.querySelector('[data-act="cancel"]').onclick = () => m.close();
     m.footer.querySelector('[data-act="save"]').onclick = async () => {
       const btn = m.footer.querySelector('[data-act="save"]');
