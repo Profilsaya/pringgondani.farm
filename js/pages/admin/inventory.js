@@ -16,7 +16,7 @@ PF_ADMIN.modules.inventory = {
         <div class="toolbar-spacer"></div>
         <button type="button" id="btnAddStock" class="btn btn-primary">+ Input Barang Masuk</button>
         <button type="button" id="btnAddType" class="btn btn-outline btn-sm">+ Kategori Baru</button>
-        <button type="button" id="btnReduce" class="btn btn-outline btn-sm">− Stok Rusak/Cacat</button>
+        <button type="button" id="btnReduce" class="btn btn-outline btn-sm">− Stok Keluar</button>
       </div>
       <div id="stkSummary"></div>
       <div class="card">
@@ -180,10 +180,11 @@ PF_ADMIN.modules.inventory = {
     try { items = ((await PF_API.adminCall('admin.products.list')).items || []).filter((p) => Number(p.stock_available) > 0); }
     catch (e) { PF_UI.toast(e.message, 'error'); return; }
     const m = PF_UI.openModal({
-      title: 'Kurangi Stok (Rusak/Cacat)',
+      title: 'Stok Keluar (Selain Penjualan)',
       bodyHtml: `<div class="field"><label>Produk</label><select id="rProduct" class="select">${items.map((p) => `<option value="${PF_FMT.esc(p.product_id)}">${PF_FMT.esc(this.productLabel(p, items))} - stok ${p.stock_available}</option>`).join('')}</select></div>
-        <div class="field"><label>Jumlah rusak *</label><input id="rQty" type="number" min="1" class="input"></div>
-        <div class="field"><label>Alasan *</label><textarea id="rReason" class="textarea" placeholder="Contoh: karung sobek sebelum dikirim"></textarea></div>`,
+        <div class="field"><label>Jumlah keluar *</label><input id="rQty" type="number" min="1" class="input"></div>
+        <div class="field"><label>Alasan *</label><select id="rType" class="select"><option>Rusak/Cacat</option><option>Sample Gratis</option><option>Hilang/Susut</option><option>Pemakaian Sendiri</option><option>Lainnya</option></select></div>
+        <div class="field"><label>Keterangan</label><textarea id="rReason" class="textarea" placeholder="Contoh: sample untuk Kelompok Tani"></textarea></div>`,
       footerHtml: '<button type="button" class="btn btn-primary" data-act="save">Kurangi Stok</button>'
     });
     const btn = m.footer.querySelector('[data-act="save"]');
@@ -193,7 +194,7 @@ PF_ADMIN.modules.inventory = {
         const res = await PF_API.adminCall('admin.stock.reduce', {
           product_id: m.body.querySelector('#rProduct').value,
           qty: m.body.querySelector('#rQty').value,
-          reason: m.body.querySelector('#rReason').value.trim()
+          reason: [m.body.querySelector('#rType').value, m.body.querySelector('#rReason').value.trim()].filter(Boolean).join(': ')
         });
         PF_UI.toast(`Stok dikurangi. Sisa ${res.balance}.`, 'success');
         m.close();
