@@ -119,17 +119,45 @@ PF_ADMIN.modules.orders = {
       bodyHtml: field('Nama Pemesan *', '<input id="mName" class="input">') +
         field('No. WhatsApp *', '<input id="mWa" class="input" inputmode="tel">') +
         field('Alamat Kirim *', '<textarea id="mAddr" class="textarea"></textarea>') +
+        field('Titik Lokasi (koordinat atau link Google Maps)', '<div style="display:flex;gap:8px;margin-bottom:8px"><input id="mCoord" class="input" placeholder="-7.5666, 110.8166 atau nama tempat"><button type="button" id="mFind" class="btn btn-outline btn-sm">Cari</button></div><div id="mMap" class="map-box"></div>') +
         field('Pembayaran', '<select id="mPay" class="select"><option>TRANSFER</option><option>TUNAI</option></select>') +
         field('Jumlah per produk (kosongkan jika tidak dipesan)', products.map((p) => `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="flex:1">${PF_FMT.esc(p.name)} (${PF_FMT.idr(p.price)})</span><input type="number" min="0" class="input m-qty" data-id="${PF_FMT.esc(p.product_id)}" style="width:90px"></div>`).join('')),
       footerHtml: '<button type="button" class="btn btn-primary" data-act="save">Simpan Pesanan</button>'
     });
     const btn = m.footer.querySelector('[data-act="save"]');
+    let point = null, marker = null;
+    const map = L.map(m.body.querySelector('#mMap')).setView([-7.5666, 110.8166], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+    setTimeout(() => map.invalidateSize(), 300);
+    const coord = m.body.querySelector('#mCoord');
+    const setPoint = (lat, lng) => {
+      point = { lat: Number(Number(lat).toFixed(6)), lng: Number(Number(lng).toFixed(6)) };
+      coord.value = `${point.lat}, ${point.lng}`;
+      if (marker) marker.setLatLng(point);
+      else {
+        marker = L.marker(point, { draggable: true }).addTo(map);
+        marker.on('dragend', () => { const p = marker.getLatLng(); setPoint(p.lat, p.lng); });
+      }
+      map.setView(point, 16);
+    };
+    map.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng));
+    m.body.querySelector('#mFind').onclick = async () => {
+      const q = coord.value.trim();
+      const hit = q.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || q.match(/(-?\d{1,2}\.\d+)\s*(?:,|%2C)\s*(-?\d{1,3}\.\d+)/);
+      if (hit) { setPoint(hit[1], hit[2]); return; }
+      if (/^https?:/.test(q)) { PF_UI.toast('Link pendek tidak bisa dibaca. Salin koordinatnya dari Google Maps.', 'warn', 6000); return; }
+      try {
+        const list = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=' + encodeURIComponent(q))).json();
+        if (list.length) setPoint(list[0].lat, list[0].lon);
+        else PF_UI.toast('Tempat tidak ditemukan.', 'warn');
+      } catch (e) { PF_UI.toast('Pencarian gagal.', 'error'); }
+    };
     btn.onclick = async () => {
       const val = (id) => m.body.querySelector(id).value.trim();
       const items = Array.from(m.body.querySelectorAll('.m-qty')).map((i) => ({ product_id: i.dataset.id, qty: Number(i.value) })).filter((i) => i.qty > 0);
       PF_UI.setBtnLoading(btn, true, 'Menyimpan...');
       try {
-        const res = await PF_API.adminCall('orders.create', { customerName: val('#mName'), whatsapp: val('#mWa'), deliveryAddress: val('#mAddr'), paymentMethod: val('#mPay'), items });
+        const res = await PF_API.adminCall('orders.create', { customerName: val('#mName'), whatsapp: val('#mWa'), deliveryAddress: val('#mAddr'), paymentMethod: val('#mPay'), destLat: point ? point.lat : '', destLng: point ? point.lng : '', items });
         PF_UI.toast(`Pesanan ${res.order_no} dibuat.`, 'success');
         m.close();
         onSaved();

@@ -215,3 +215,34 @@ PF_ADMIN.addDeleteButton = (m, type, id, onDone) => {
   };
   m.footer.prepend(btn);
 };
+
+/* Angka pesanan baru yang belum dibuka */
+(function () {
+  const KEY = 'pf_seen_orders';
+  const seen = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  async function refresh() {
+    const link = document.querySelector('.sidebar-link[data-route="orders"]');
+    if (!link || !PF_AUTH.getAdminToken()) return;
+    try {
+      const res = await PF_API.adminCall('admin.orders.list', { q: '', status: '', dateFrom: '', dateTo: '' });
+      const read = seen();
+      const count = res.items.filter((o) => o.status === 'PESANAN_DITERIMA' && !read.includes(o.order_id)).length;
+      let badge = link.querySelector('.pf-count');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'pf-count';
+        badge.style.cssText = 'margin-left:auto;background:#dc2626;color:#fff;border-radius:999px;padding:0 8px;font-size:0.75rem;font-weight:700';
+        link.appendChild(badge);
+      }
+      badge.textContent = count;
+      badge.style.display = count ? '' : 'none';
+    } catch (e) {}
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.js-detail, .js-inv');
+    if (!b || !b.dataset.id) return;
+    try { localStorage.setItem(KEY, JSON.stringify([...new Set([...seen(), b.dataset.id])].slice(-500))); } catch (err) {}
+    refresh();
+  }, true);
+  document.addEventListener('DOMContentLoaded', () => { setTimeout(refresh, 2000); setInterval(refresh, 60000); });
+})();

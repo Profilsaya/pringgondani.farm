@@ -70,6 +70,7 @@ PF_ADMIN.modules.fleet = {
                   </div>
                   <div style="display:flex;gap:6px;margin-top:8px">
                     <button type="button" class="btn btn-outline btn-sm js-sdetail" data-id="${PF_FMT.esc(s.shipment_id)}">Detail / Bukti</button>
+                    <button type="button" class="btn btn-outline btn-sm js-sdl" data-id="${PF_FMT.esc(s.shipment_id)}">Unduh</button>
                     <button type="button" class="btn btn-soft btn-sm js-sover" data-id="${PF_FMT.esc(s.shipment_id)}">Edit Manual</button>
                   </div>
                 </div>
@@ -79,6 +80,7 @@ PF_ADMIN.modules.fleet = {
       </div>
     `;
     body.querySelector('#btnFleetPoll').addEventListener('click', reload);
+    body.querySelectorAll('.js-sdl').forEach((b) => b.addEventListener('click', () => this.downloadProof(b.dataset.id)));
     body.querySelectorAll('.js-sdetail').forEach((b) => b.addEventListener('click', async (e) => { e.stopPropagation(); PF_UI.setBtnLoading(b, true, 'Membuka...'); await this.openShipmentDetail(b.dataset.id, reload); PF_UI.setBtnLoading(b, false); }));
     body.querySelectorAll('.js-sover').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -112,6 +114,39 @@ PF_ADMIN.modules.fleet = {
         else if (s && s.dest_lat !== null && s.dest_lng !== null) this.map.setView([s.dest_lat, s.dest_lng], 15);
       });
     });
+  },
+
+  // Buka lembar A4 lalu dialog cetak (pilih "Simpan sebagai PDF")
+  async downloadProof(shipmentId) {
+    const win = window.open('', '_blank');
+    if (!win) { PF_UI.toast('Izinkan pop-up untuk mengunduh.', 'warn'); return; }
+    win.document.write('Menyiapkan bukti pengiriman...');
+    try {
+      const res = await PF_API.adminCall('admin.shipments.detail', { shipment_id: shipmentId });
+      const s = res.shipment, inv = res.invoice || {}, e = PF_FMT.esc;
+      const time = (v) => (v ? PF_FMT.dateTimeID(v) : '-');
+      const rows = [['No. Nota', inv.invoice_no], ['Penerima', inv.recipient_name], ['WhatsApp', inv.recipient_wa], ['Alamat', inv.delivery_address],
+        ['Barang', (inv.items || []).map((i) => `${i.product_name || i.name || i.product_name_snapshot || ''} ${i.qty} ${i.unit || ''}`).join(', ')],
+        ['Driver / Plat', `${s.driver_name || '-'} / ${s.plate_number_snapshot || '-'}`], ['Status', PF_FMT.statusLabel(s.status)],
+        ['Berangkat', time(s.departure_at)], ['Sampai', time(s.arrived_at)], ['Selesai bongkar', time(s.unloading_done_at)], ['Selesai', time(s.completed_at)],
+        ['Catatan', [s.delivery_notes, s.discrepancy_notes, s.damage_notes].filter(Boolean).join('; ') || '-']];
+      const n = res.proofs.length, cols = n > 4 ? 3 : 2, height = n > 6 ? 42 : (n > 4 ? 60 : 70);
+      win.document.open();
+      win.document.write(`<!doctype html><title>Bukti ${e(inv.invoice_no || shipmentId)}</title><meta name="viewport" content="width=device-width">
+        <style>@page{size:A4;margin:10mm}body{font:11px sans-serif;margin:0}h2{margin:0 0 8px}td{padding:2px 8px 2px 0;vertical-align:top}
+        .g{display:grid;grid-template-columns:repeat(${cols},1fr);gap:6px;margin-top:10px}figure{margin:0;border:1px solid #ccc;padding:4px;break-inside:avoid}
+        img{width:100%;height:${height}mm;object-fit:contain}</style>
+        <h2>Bukti Pengiriman - PRINGGONDANI FARM</h2><table>${rows.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${e(v || '-')}</td></tr>`).join('')}</table>
+        <div class="g">${res.proofs.map((p) => `<figure><img src="${e(p.file_url)}"><figcaption>${e(p.proof_stage)} - ${time(p.created_at)}</figcaption></figure>`).join('')}</div>`);
+      win.document.close();
+      const imgs = Array.from(win.document.images).map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; })));
+      await Promise.all(imgs);
+      win.focus();
+      win.print();
+    } catch (err) {
+      win.close();
+      PF_UI.toast(err.message, 'error');
+    }
   },
 
   async openShipmentDetail(shipmentId, reload) {
@@ -148,7 +183,7 @@ PF_ADMIN.modules.fleet = {
           <h4 style="margin:10px 0 8px">Foto Bukti Pengiriman (${res.proofs.length})</h4>
           <div class="proof-grid" style="margin-bottom:14px">
             ${res.proofs.length === 0 ? '<div class="hint">Belum ada foto bukti.</div>' :
-              res.proofs.map((p) => `<div class="proof-card"><img src="${PF_FMT.esc(p.file_url)}" alt="${PF_FMT.esc(p.proof_stage)}" class="js-zoom" data-url="${PF_FMT.esc(p.file_url)}"><div class="proof-meta"><strong>${PF_FMT.esc(p.proof_stage)}</strong><br>${PF_FMT.dateTimeID(p.created_at)}</div></div>`).join('')}
+              res.proofs.map((p) => `<details class="proof-card"><summary style="cursor:pointer;padding:10px;font-weight:700">${PF_FMT.esc(p.proof_stage)} (lihat foto)</summary><img loading="lazy" src="${PF_FMT.esc(p.file_url)}" alt="${PF_FMT.esc(p.proof_stage)}" class="js-zoom" data-url="${PF_FMT.esc(p.file_url)}"><div class="proof-meta"><strong>${PF_FMT.esc(p.proof_stage)}</strong><br>${PF_FMT.dateTimeID(p.created_at)}</div></details>`).join('')}
           </div>
           <h4 style="margin:10px 0 8px">Riwayat Titik GPS (${res.tracking_points.length})</h4>
           <div class="table-wrap" style="max-height:180px;overflow-y:auto">

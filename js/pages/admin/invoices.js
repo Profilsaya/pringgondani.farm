@@ -64,6 +64,7 @@ PF_ADMIN.modules.invoices = {
                 <td>
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
                     <button type="button" class="btn btn-outline btn-sm js-prev" data-id="${PF_FMT.esc(inv.invoice_id)}">Lihat/Cetak</button>
+                    ${/BELUM/.test(inv.payment_status || 'BELUM') ? '' : `<button type="button" class="btn btn-soft btn-sm js-proof" data-id="${PF_FMT.esc(inv.invoice_id)}">Bukti Bayar</button>`}
                     ${inv.is_locked && inv.status !== 'DIBATALKAN' ? `
                       <button type="button" class="btn btn-soft btn-sm js-assign" data-id="${PF_FMT.esc(inv.invoice_id)}">QR Driver</button>
                       <button type="button" class="btn btn-outline btn-sm js-pay" data-id="${PF_FMT.esc(inv.invoice_id)}">Bayar</button>
@@ -93,6 +94,18 @@ PF_ADMIN.modules.invoices = {
       const inv = this.items.find((x) => x.invoice_id === b.dataset.id);
       PF_UI.setBtnLoading(b, true, 'Membuka...');
       await this.openAssignQrModal(inv, reload);
+      PF_UI.setBtnLoading(b, false);
+    }));
+    wrap.querySelectorAll('.js-proof').forEach((b) => b.addEventListener('click', async () => {
+      PF_UI.setBtnLoading(b, true, 'Membuka...');
+      try {
+        const res = await PF_API.adminCall('admin.invoices.detail', { invoice_id: b.dataset.id });
+        const list = res.payments || [];
+        PF_UI.openModal({
+          title: 'Bukti Pembayaran',
+          bodyHtml: list.length ? list.map((p) => `<div style="margin-bottom:14px"><strong>${PF_FMT.idr(p.amount)}</strong> - ${PF_FMT.esc(p.method)} - ${PF_FMT.esc(String(p.payment_date).substring(0, 10))}<br>${p.proof_url ? `<img src="${PF_FMT.esc(p.proof_url)}" alt="Bukti bayar" style="width:100%;margin-top:6px">` : '<span class="hint">Tanpa foto bukti.</span>'}</div>`).join('') : '<p class="hint">Belum ada catatan pembayaran.</p>'
+        });
+      } catch (err) { PF_UI.toast(err.message, 'error'); }
       PF_UI.setBtnLoading(b, false);
     }));
     wrap.querySelectorAll('.js-pay').forEach((b) => b.addEventListener('click', () => {
