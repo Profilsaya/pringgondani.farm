@@ -128,10 +128,10 @@ document.addEventListener('DOMContentLoaded', () => {
               ${proofs.length === 0 ? '<p class="hint">Belum ada foto bukti pengiriman yang diunggah.</p>' : `
                 <div class="proof-grid">
                   ${proofs.map((p) => `
-                    <div class="proof-card">
-                      <img src="${PF_FMT.esc(p.file_url)}" alt="${PF_FMT.esc(p.proof_stage)}" class="js-zoom" data-url="${PF_FMT.esc(p.file_url)}">
+                    <details class="proof-card"><summary style="cursor:pointer;padding:10px;font-weight:700">${PF_FMT.esc(p.proof_stage)} (lihat foto)</summary>
+                      <img loading="lazy" src="${PF_FMT.esc(p.file_url)}" alt="${PF_FMT.esc(p.proof_stage)}" class="js-zoom" data-url="${PF_FMT.esc(p.file_url)}">
                       <div class="proof-meta"><strong>${PF_FMT.esc(p.proof_stage)}</strong><br>${PF_FMT.dateTimeID(p.created_at)}</div>
-                    </div>
+                    </details>
                   `).join('')}
                 </div>
               `}
