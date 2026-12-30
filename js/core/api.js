@@ -137,7 +137,7 @@ window.PF_API = (function () {
   }
   function schedulePrefetch() {
     clearTimeout(prefetchTimer);
-    prefetchTimer = setTimeout(prefetch, 1500);
+    prefetchTimer = setTimeout(() => (inflight.size ? schedulePrefetch() : prefetch()), 12000);
   }
 
   return {
