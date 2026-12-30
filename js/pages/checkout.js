@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
               <div class="qty-stepper" style="transform:scale(0.86);transform-origin:left">
                 <button type="button" data-dec="${PF_FMT.esc(it.product_id)}">−</button>
-                <input type="number" value="${it.qty}" min="1" readonly>
+                <input type="number" value="${it.qty}" min="1" inputmode="numeric" data-qty="${PF_FMT.esc(it.product_id)}">
                 <button type="button" data-inc="${PF_FMT.esc(it.product_id)}">+</button>
               </div>
               <strong>${PF_FMT.idr(sub)}</strong>
@@ -57,6 +57,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <p style="font-size:0.78rem;color:var(--pf-text-muted);margin-top:6px">Ongkos kirim dan total final dikonfirmasi admin melalui nota digital.</p>
       </div>
     `;
+    sumEl.querySelectorAll('[data-qty]').forEach((i) => i.onchange = () => {
+      PF_AUTH.updateCartQty(i.dataset.qty, Math.max(1, Math.floor(Number(i.value)) || 1));
+      renderCart();
+    });
     sumEl.querySelectorAll('[data-dec]').forEach((b) => b.onclick = () => {
       const it = PF_AUTH.getCart().find((i) => i.product_id === b.dataset.dec);
       if (it) PF_AUTH.updateCartQty(it.product_id, it.qty - 1);

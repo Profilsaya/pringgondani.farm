@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
               <div class="qty-stepper" style="transform:scale(0.88);transform-origin:left">
                 <button type="button" data-qdec="${PF_FMT.esc(it.product_id)}">−</button>
-                <input type="number" value="${it.qty}" min="1" readonly>
+                <input type="number" value="${it.qty}" min="1" inputmode="numeric" data-qty="${PF_FMT.esc(it.product_id)}">
                 <button type="button" data-qinc="${PF_FMT.esc(it.product_id)}">+</button>
               </div>
               <button type="button" class="btn btn-outline btn-sm" style="margin-left:auto" data-qrem="${PF_FMT.esc(it.product_id)}">Hapus</button>
@@ -52,6 +52,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }).join('');
     subEl.textContent = PF_FMT.idr(sub);
 
+    body.querySelectorAll('[data-qty]').forEach((i) => i.onchange = () => {
+      PF_AUTH.updateCartQty(i.dataset.qty, Math.max(1, Math.floor(Number(i.value)) || 1));
+      renderCartDrawer();
+    });
     body.querySelectorAll('[data-qdec]').forEach((b) => b.onclick = () => {
       const item = PF_AUTH.getCart().find((i) => i.product_id === b.dataset.qdec);
       if (item) PF_AUTH.updateCartQty(item.product_id, item.qty - 1);

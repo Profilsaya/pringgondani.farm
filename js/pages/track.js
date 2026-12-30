@@ -47,7 +47,8 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       renderResult(data);
     } catch (err) {
-      resultEl.innerHTML = `<div class="alert alert-error">${PF_FMT.esc(err.message)}</div>`;
+      const old = !tokenInp.value.trim() && /token/i.test(err.message);
+      resultEl.innerHTML = `<div class="alert alert-error">${PF_FMT.esc(err.message)}${old ? '<br><strong>Server Apps Script masih versi lama. Admin perlu Deploy > New version.</strong>' : ''}</div>`;
     } finally {
       PF_UI.setBtnLoading(btn, false);
     }
@@ -55,7 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderResult(data) {
     const ord = data.order;
-    const inv = data.invoice;
+    const cancelled = ord.status === 'DIBATALKAN' || (data.invoice && data.invoice.status === 'DIBATALKAN');
+    const inv = cancelled ? null : data.invoice;
     const sh = data.shipment;
     const pts = data.tracking_points || [];
     const proofs = data.proofs || [];
