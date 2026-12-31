@@ -47,8 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       renderResult(data);
     } catch (err) {
-      const old = !tokenInp.value.trim() && /token/i.test(err.message);
-      resultEl.innerHTML = `<div class="alert alert-error">${PF_FMT.esc(err.message)}${old ? '<br><strong>Server Apps Script masih versi lama. Admin perlu Deploy > New version.</strong>' : ''}</div>`;
+      resultEl.innerHTML = `<div class="alert alert-error">${PF_FMT.esc(err.message)}</div>`;
     } finally {
       PF_UI.setBtnLoading(btn, false);
     }
@@ -147,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="card-header no-print">
             <h2 class="card-title">Nota Digital Resmi (${PF_FMT.esc(inv.invoice_no)})</h2>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <a class="btn btn-soft btn-sm" href="${PF_INVOICE_VIEW.buildWhatsAppShareUrl(inv, tokenInp.value.trim())}" target="_blank" rel="noopener">Kirim WhatsApp</a>
+              <a class="btn btn-soft btn-sm" href="${PF_INVOICE_VIEW.buildWhatsAppShareUrl(inv, /^[+\d\s()-]+$/.test(tokenInp.value) ? '' : tokenInp.value.trim())}" target="_blank" rel="noopener">Kirim WhatsApp</a>
               <button type="button" id="btnPrintInv" class="btn btn-outline btn-sm">Cetak</button>
               <button type="button" id="btnPdfInv" class="btn btn-primary btn-sm">Unduh PDF</button>
             </div>
