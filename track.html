@@ -38,7 +38,7 @@
   <main class="container">
     <div class="page-head no-print">
       <h1>Lacak Pesanan &amp; Nota Digital</h1>
-      <p>Masukkan nomor nota/resi (atau scan Barcode Code 128) beserta token pelacakan untuk menjaga privasi transaksi Anda.</p>
+      <p>Masukkan nomor nota/resi (atau scan Barcode Code 128) beserta nomor WhatsApp pemesan untuk menjaga privasi transaksi Anda.</p>
     </div>
 
     <div class="card no-print" style="margin-bottom:20px">
@@ -50,8 +50,8 @@
               <input id="trCode" class="input mono" required placeholder="INV-20261227-0001 / ORD-...">
             </div>
             <div class="field">
-              <label for="trToken">Token Pelacakan (opsional, untuk detail lengkap)</label>
-              <input id="trToken" class="input mono" placeholder="Token dari struk / WhatsApp">
+              <label for="trToken">No. WhatsApp Pemesan *</label>
+              <input id="trToken" class="input mono" required placeholder="Contoh: 085728592426">
             </div>
             <div class="field" style="justify-content:flex-end">
               <button type="submit" id="btnTrackSubmit" class="btn btn-primary btn-block">Cek Status Transaksi</button>
