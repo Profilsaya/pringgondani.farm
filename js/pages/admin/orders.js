@@ -206,6 +206,7 @@ PF_ADMIN.modules.orders = {
       `
     });
     m.footer.querySelector('[data-act="close"]').onclick = () => m.close();
+    PF_ADMIN.addDeleteButton(m, 'order', o.order_id, reload);
     m.footer.querySelector('[data-act="invoice"]').onclick = async (e) => {
       PF_UI.setBtnLoading(e.currentTarget, true, 'Membuka...');
       await PF_ADMIN.modules.invoices.openEditorForOrder(o, reload);

@@ -64,6 +64,7 @@ PF_ADMIN.modules.invoices = {
                 <td>
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
                     <button type="button" class="btn btn-outline btn-sm js-prev" data-id="${PF_FMT.esc(inv.invoice_id)}">Lihat/Cetak</button>
+                    <button type="button" class="btn btn-outline btn-sm js-del" style="color:#b91c1c" data-id="${PF_FMT.esc(inv.invoice_id)}">Hapus</button>
                     ${/BELUM/.test(inv.payment_status || 'BELUM') ? '' : `<button type="button" class="btn btn-soft btn-sm js-proof" data-id="${PF_FMT.esc(inv.invoice_id)}">Bukti Bayar</button>`}
                     ${inv.is_locked && inv.status !== 'DIBATALKAN' ? `
                       <button type="button" class="btn btn-soft btn-sm js-assign" data-id="${PF_FMT.esc(inv.invoice_id)}">QR Driver</button>
@@ -107,6 +108,18 @@ PF_ADMIN.modules.invoices = {
         });
       } catch (err) { PF_UI.toast(err.message, 'error'); }
       PF_UI.setBtnLoading(b, false);
+    }));
+    wrap.querySelectorAll('.js-del').forEach((b) => b.addEventListener('click', async () => {
+      if (!window.confirm('Hapus nota beserta pesanan, pembayaran, pengiriman, dan semua fotonya? Tidak bisa dikembalikan.')) return;
+      PF_UI.setBtnLoading(b, true, 'Menghapus...');
+      try {
+        await PF_API.adminCall('admin.data.delete', { type: 'invoice', id: b.dataset.id });
+        PF_UI.toast('Data dihapus.', 'success');
+        reload();
+      } catch (err) {
+        PF_UI.toast(err.message, 'error', 7000);
+        PF_UI.setBtnLoading(b, false);
+      }
     }));
     wrap.querySelectorAll('.js-pay').forEach((b) => b.addEventListener('click', () => {
       const inv = this.items.find((x) => x.invoice_id === b.dataset.id);

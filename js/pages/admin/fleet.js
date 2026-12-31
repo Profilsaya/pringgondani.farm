@@ -320,6 +320,7 @@ PF_ADMIN.modules.fleet = {
       `,
       footerHtml: `<button type="button" class="btn btn-outline" data-act="cancel">Batal</button><button type="button" class="btn btn-primary" data-act="save">Simpan</button>`
     });
+    if (isEdit) PF_ADMIN.addDeleteButton(m, 'vehicle', v.vehicle_id, reload);
     m.footer.querySelector('[data-act="cancel"]').onclick = () => m.close();
     m.footer.querySelector('[data-act="save"]').onclick = async () => {
       const btn = m.footer.querySelector('[data-act="save"]');
